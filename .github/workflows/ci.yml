@@ -1,0 +1,36 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: atelier_mcp_test
+          POSTGRES_USER: atelier
+          POSTGRES_PASSWORD: atelier
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U atelier -d atelier_mcp_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      # Against a real PostgreSQL, with the read-only role the server uses.
+      - run: npm test
+      - run: npm run build
+      - run: npm audit --omit=dev
