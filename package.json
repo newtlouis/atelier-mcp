@@ -14,7 +14,8 @@
     "db": "docker compose up -d --wait",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "eval": "npm run build && ATELIER_MCP_EVALS=1 vitest run --config vitest.evals.config.ts"
   },
   "devDependencies": {
     "@anthropic-ai/sdk": "1.15.0",
