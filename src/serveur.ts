@@ -1,5 +1,6 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import type { Lecture } from "./lecture.js";
+import { enregistrerCoutDesAppels } from "./outils/coutDesAppels.js";
 import { enregistrerLireDemande } from "./outils/lireDemande.js";
 import { enregistrerLireDevis } from "./outils/lireDevis.js";
 import { enregistrerListerDemandes } from "./outils/listerDemandes.js";
@@ -17,5 +18,6 @@ export function creerServeur(lecture: Lecture): McpServer {
   enregistrerListerDemandes(serveur, lecture);
   enregistrerLireDemande(serveur, lecture);
   enregistrerLireDevis(serveur, lecture);
+  enregistrerCoutDesAppels(serveur, lecture);
   return serveur;
 }
