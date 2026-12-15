@@ -30,4 +30,19 @@ describe("texteClient", () => {
     const { contenu } = texteClient("🪨".repeat(LONGUEUR_MAX + 1));
     expect(corps(contenu)).toBe(`${"🪨".repeat(LONGUEUR_MAX)} [cut]`);
   });
+
+  it.each([
+    ["écrivez-moi à claire.dupont+devis@example.co.uk merci", "écrivez-moi à [e-mail masked] merci"],
+    ["appelez le 06 12 34 56 78", "appelez le [phone masked]"],
+    ["ou le 06.12.34.56.78", "ou le [phone masked]"],
+    ["ou le +33 6 12 34 56 78", "ou le [phone masked]"],
+    ["ou le 0612345678.", "ou le [phone masked]."],
+  ])("masks contact details typed in the message: %s", (brut, attendu) => {
+    expect(corps(texteClient(brut).contenu)).toBe(attendu);
+  });
+
+  it("leaves dimensions and prices alone", () => {
+    const brut = "160 × 80 cm, budget 1 800 €, hauteur 35, livraison 69003";
+    expect(corps(texteClient(brut).contenu)).toBe(brut);
+  });
 });
