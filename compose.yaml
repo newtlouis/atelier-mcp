@@ -1,0 +1,16 @@
+# A throwaway PostgreSQL for the tests and the evals. It is not atelier's
+# database: the schema is loaded from sql/schema.sql on every test run.
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: atelier_mcp_test
+      POSTGRES_USER: atelier
+      POSTGRES_PASSWORD: atelier
+    ports:
+      - "${DB_PORT:-54329}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U atelier -d atelier_mcp_test"]
+      interval: 2s
+      timeout: 3s
+      retries: 15

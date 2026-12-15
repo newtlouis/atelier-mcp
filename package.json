@@ -11,6 +11,7 @@
     "atelier-mcp": "dist/index.js"
   },
   "scripts": {
+    "db": "docker compose up -d --wait",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "vitest run"
