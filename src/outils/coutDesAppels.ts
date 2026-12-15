@@ -15,8 +15,10 @@ const schemaGroupe = z.object({
     cache_ecriture: z.number().int(),
     cache_lecture: z.number().int(),
   }),
-  cout_total: z.string(),
-  cout_moyen_par_appel: z.string(),
+  cout_total: z.string().describe("Every call, failed ones included: a failure is billed too."),
+  cout_moyen_par_appel: z
+    .string()
+    .describe("cout_total divided by appels, failed calls included."),
   latence_ms: z
     .object({ p50: z.number().int(), p95: z.number().int(), max: z.number().int() })
     .nullable()
