@@ -5,9 +5,21 @@ on:
     branches: [main]
   pull_request:
 
+# The workflow only reads the code. A step that could push or comment would
+# need this widened on purpose, in a diff.
+permissions:
+  contents: read
+
+# A new push to the same branch makes the running checks useless: stop them.
+# On main every push keeps its own run, so its history stays complete.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   ci:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     services:
       db:
         image: postgres:16-alpine
