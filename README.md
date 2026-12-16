@@ -163,8 +163,27 @@ npm run typecheck   # strict, noUncheckedIndexedAccess, exactOptionalPropertyTyp
 npm run eval        # the evals (billed)
 ```
 
-The test suite rebuilds the schema, the role and the fixtures on every run. CI runs
-typecheck, tests, build and `npm audit` on every push.
+The test suite rebuilds the schema, the role and the fixtures on every run.
+
+## CI
+
+`.github/workflows/ci.yml` runs on every push to `main` and every pull request,
+with a token that can only read the repository. Three jobs:
+
+- **verifier**: typecheck, build, `npm audit` on production dependencies. Runs
+  once, since none of it depends on the runtime versions. Uploads `dist/`.
+- **tests**: the suite on four pairs, Node 22 and 24 against PostgreSQL 16 and 17.
+  A failing pair does not stop the others. Each pair keeps its JUnit report as a
+  run artifact for 14 days, failed runs included.
+- **demarrer**: downloads that `dist/`, installs production dependencies only,
+  prepares a database with the SQL of "Use it with Claude", then starts the server
+  over stdio and calls `lister_demandes` (`scripts/demarrer-dist.mjs`). It catches
+  what the tests cannot: they import the TypeScript sources, with every
+  development dependency installed.
+
+On a pull request, a new push cancels the checks of the previous one. npm's
+download cache is restored from `package-lock.json`; `node_modules` is still
+installed fresh by `npm ci`. The evals are never run in CI (they are billed).
 
 ## License
 
