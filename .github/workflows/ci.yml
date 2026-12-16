@@ -17,12 +17,38 @@ concurrency:
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  ci:
+  # What does not depend on the runtime versions runs once.
+  verifier:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+      - run: npm audit --omit=dev
+
+  # The tests run on four pairs: Node 22 (the oldest major package.json
+  # accepts) and 24 (the current LTS), against PostgreSQL 16 (what the
+  # README and compose.yaml use) and 17, so an upgrade on either side is
+  # already tested before anyone makes it.
+  tests:
+    name: tests (node ${{ matrix.node }}, postgres ${{ matrix.postgres }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      # One failing pair should not hide whether the others pass.
+      fail-fast: false
+      matrix:
+        node: [22, 24]
+        postgres: [16, 17]
     services:
       db:
-        image: postgres:16-alpine
+        image: postgres:${{ matrix.postgres }}-alpine
         env:
           POSTGRES_DB: atelier_mcp_test
           POSTGRES_USER: atelier
@@ -38,11 +64,10 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: ${{ matrix.node }}
+          # Caches npm's download cache (~/.npm), keyed on package-lock.json.
+          # node_modules is still built by npm ci, from that cache.
           cache: npm
       - run: npm ci
-      - run: npm run typecheck
       # Against a real PostgreSQL, with the read-only role the server uses.
       - run: npm test
-      - run: npm run build
-      - run: npm audit --omit=dev
