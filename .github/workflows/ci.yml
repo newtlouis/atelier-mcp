@@ -31,6 +31,63 @@ jobs:
       - run: npm run typecheck
       - run: npm run build
       - run: npm audit --omit=dev
+      # The build is made once and handed to the next job as it is, so the
+      # job that starts the server tests these exact files.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
+
+  # Starts the built server as a user would install it: dist/ from the job
+  # above, production dependencies only, a database prepared with the SQL
+  # steps of the README. It catches what the tests cannot see, like a
+  # runtime import that only exists among the development dependencies.
+  demarrer:
+    needs: verifier
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      db:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_DB: atelier_mcp_test
+          POSTGRES_USER: atelier
+          POSTGRES_PASSWORD: atelier
+        ports:
+          - 54329:5432
+        options: >-
+          --health-cmd "pg_isready -U atelier -d atelier_mcp_test"
+          --health-interval 2s
+          --health-timeout 3s
+          --health-retries 15
+    env:
+      PGHOST: localhost
+      PGPORT: 54329
+      PGUSER: atelier
+      PGPASSWORD: atelier
+      PGDATABASE: atelier_mcp_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --omit=dev
+      - name: Prepare the database as the README says
+        run: |
+          psql -v ON_ERROR_STOP=1 -c "CREATE ROLE atelier_mcp LOGIN PASSWORD 'atelier_mcp'"
+          psql -v ON_ERROR_STOP=1 -f sql/schema.sql
+          psql -v ON_ERROR_STOP=1 -f sql/droits-lecture-seule.sql
+          psql -v ON_ERROR_STOP=1 -f tests/donnees.sql
+      - run: node scripts/demarrer-dist.mjs
+        env:
+          ATELIER_MCP_DATABASE_URL: postgres://atelier_mcp:atelier_mcp@localhost:54329/atelier_mcp_test
 
   # The tests run on four pairs: Node 22 (the oldest major package.json
   # accepts) and 24 (the current LTS), against PostgreSQL 16 (what the
