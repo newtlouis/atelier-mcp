@@ -70,4 +70,16 @@ jobs:
           cache: npm
       - run: npm ci
       # Against a real PostgreSQL, with the read-only role the server uses.
-      - run: npm test
+      # The JUnit file says which test failed on which pair, without
+      # scrolling through four logs.
+      - run: npm test -- --reporter=default --reporter=junit --outputFile.junit=rapports/junit.xml
+      # Kept when the tests fail, which is when it is needed; not when the
+      # run was cancelled, since the report would be half written.
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: junit-node${{ matrix.node }}-postgres${{ matrix.postgres }}
+          path: rapports/junit.xml
+          retention-days: 14
+          # If npm ci failed there is no report, and the job is red already.
+          if-no-files-found: warn
